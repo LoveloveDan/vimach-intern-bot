@@ -1,0 +1,225 @@
+# =====================================================================
+#  CẤU HÌNH BOT SĂN TIN VI MẠCH
+#  Thêm / sửa / tắt nguồn tin tại đây – KHÔNG cần sửa code Python.
+# =====================================================================
+
+general:
+  timezone_offset_hours: 7        # Giờ Việt Nam (UTC+7)
+  max_age_days: 10                # Chỉ lấy bài đăng trong N ngày gần nhất
+  keep_undated: true              # Giữ bài không có ngày đăng (thường là nguồn web tĩnh)
+  request_timeout: 20             # Timeout (giây) cho mỗi request HTTP
+  sleep_between_feeds: 0.4        # Nghỉ nhẹ giữa các feed tránh Google News 429
+  max_items_per_feed: 40          # Số bài tối đa lấy từ mỗi feed
+  max_seen_links: 5000            # Giới hạn kích thước seen_links.json
+  user_agent: "Mozilla/5.0 (compatible; VimachInternBot/1.0; +https://github.com/)"
+
+# ---------------------------------------------------------------------
+#  Gemini AI
+# ---------------------------------------------------------------------
+gemini:
+  # Lưu ý: dòng gemini-2.5-* đã bị khai tử -> dùng model hiện hành.
+  # Muốn tiết kiệm quota free tier hơn có thể đổi sang "gemini-3.5-flash-lite".
+  model: "gemini-3.5-flash-lite"
+  batch_size: 6                   # 5–8 bài / 1 lần gọi API
+  min_score: 4                    # Chỉ giữ tin >= điểm này (thang 1–5)
+  sleep_between_batches: 5        # Nghỉ (giây) giữa các batch
+  max_retries: 4                  # Số lần thử lại khi gặp 429 / 5xx
+  retry_base_delay: 15            # Giây; tăng gấp đôi sau mỗi lần thử lại
+
+# ---------------------------------------------------------------------
+#  Telegram
+# ---------------------------------------------------------------------
+telegram:
+  max_items_per_digest: 7         # Tối đa 7 tin tốt nhất mỗi bản tin
+  heartbeat_weekday: "sun"        # Ngày gửi tin báo sống nếu 7 ngày im lặng
+  heartbeat_silence_days: 7
+
+# ---------------------------------------------------------------------
+#  Bộ lọc thô (không phân biệt hoa thường, khớp theo nguyên từ)
+# ---------------------------------------------------------------------
+filters:
+  blacklist_scope: "title_summary"   # "title" hoặc "title_summary"
+  blacklist:
+    seniority: ["Senior", "Lead", "Principal", "Staff", "Manager", "Director",
+                "3+ years", "5+ years", "Trưởng phòng", "Giám đốc"]
+    web_app_backend: ["Java", "NodeJS", "Node.js", "PHP", ".NET", "Spring", "SQL",
+                      "Backend Developer", "Back-end Developer", "Web Developer",
+                      "Mobile", "Frontend", "Front-end", "Fullstack", "Full-stack", "DevOps"]
+    industrial_electric: ["PLC", "điện công nghiệp", "tủ điện", "bảo trì", "điện lạnh",
+                          "kỹ thuật viên sửa chữa"]
+    finance_noise: ["cổ phiếu", "chứng khoán", "stock price", "shares fell", "shares rose"]
+  # Từ khóa chủ đề bán dẫn: áp dụng cho các nhóm có `require_topic: true`
+  # (bài phải chứa ít nhất 1 từ, khớp nguyên từ, không phân biệt hoa thường)
+  topic_keywords: ["vi mạch", "bán dẫn", "chip", "semiconductor", "IC", "IC design", "VLSI",
+                   "ASIC", "physical design", "P&R", "place and route", "STA", "synthesis",
+                   "signoff", "RTL", "GDS", "layout", "analog", "mixed-signal", "AMS", "CMOS",
+                   "Virtuoso", "SPICE", "LDO", "ADC", "DAC", "PLL", "bandgap", "SerDes",
+                   "Synopsys", "Cadence", "Marvell", "Renesas", "FPT Semiconductor", "Bosch",
+                   "điện tử", "electronics", "thiết kế chip"]
+
+# ---------------------------------------------------------------------
+#  NHÓM TIN
+#  days: mon tue wed thu fri sat sun  (hoặc "daily")
+#  include_keywords: bài phải chứa ít nhất 1 từ khóa (để trống = bỏ qua)
+#  rss: mỗi nguồn dùng 1 trong 2 cách
+#     - google_news: {query: "...", lang: en|vi}  -> bot tự dựng link Google News RSS
+#     - url: "https://...."                       -> link RSS bất kỳ
+#  static_web: trang HTML tĩnh + CSS selector (BeautifulSoup)
+# ---------------------------------------------------------------------
+groups:
+
+  internship:
+    name: "🔧 Thực tập Vi mạch"
+    days: daily
+    require_topic: true
+    include_keywords: ["intern", "internship", "fresher", "trainee", "thực tập", "tuyển dụng",
+                       "graduate", "new grad", "hiring", "tuyển"]
+    # Mẹo: Google News RSS cho kết quả tốt nhất với truy vấn NGẮN (2–4 cụm từ).
+    # Truy vấn quá dài / lồng nhiều OR thường trả về 0 bài.
+    rss:
+      # --- Digital Back-end ---
+      - name: "Physical Design / P&R Intern (EN)"
+        google_news:
+          query: '("physical design" OR "place and route" OR APR) (intern OR internship OR fresher)'
+          lang: en
+      - name: "STA / Synthesis / Signoff Intern (EN)"
+        google_news:
+          query: '("static timing analysis" OR synthesis OR signoff OR "RTL-to-GDS") semiconductor intern'
+          lang: en
+      - name: "Physical Design Vietnam (EN)"
+        google_news:
+          query: '"physical design" Vietnam'
+          lang: en
+      - name: "IC Layout Intern (EN)"
+        google_news:
+          query: '"IC layout" (intern OR fresher OR trainee)'
+          lang: en
+      # --- Analog / Mixed-Signal ---
+      - name: "Analog / Mixed-Signal Intern (EN)"
+        google_news:
+          query: '("analog IC" OR "mixed-signal" OR "analog layout" OR "custom layout") intern'
+          lang: en
+      - name: "Analog blocks Intern (EN)"
+        google_news:
+          query: '(LDO OR ADC OR PLL OR bandgap OR SerDes OR Virtuoso) intern Vietnam'
+          lang: en
+      # --- Chung + công ty / địa điểm mục tiêu ---
+      - name: "Semiconductor internship Vietnam (EN)"
+        google_news:
+          query: 'semiconductor internship Vietnam'
+          lang: en
+      - name: "Semiconductor intern HCMC (EN)"
+        google_news:
+          query: 'semiconductor intern "Ho Chi Minh"'
+          lang: en
+      - name: "IC design internship Vietnam (EN)"
+        google_news:
+          query: '"IC design" internship Vietnam'
+          lang: en
+      - name: "Target companies Vietnam (EN)"
+        google_news:
+          query: '(Synopsys OR Marvell OR Renesas OR Bosch OR "FPT Semiconductor") Vietnam (intern OR fresher OR hiring)'
+          lang: en
+      # --- Tiếng Việt ---
+      - name: "Thực tập sinh vi mạch (VI)"
+        google_news:
+          query: '"thực tập sinh" "vi mạch"'
+          lang: vi
+      - name: "Thực tập thiết kế vi mạch (VI)"
+        google_news:
+          query: '"thực tập" "thiết kế vi mạch"'
+          lang: vi
+      - name: "Chương trình thực tập vi mạch (VI)"
+        google_news:
+          query: '"vi mạch" "chương trình thực tập"'
+          lang: vi
+      - name: "Tuyển dụng kỹ sư vi mạch (VI)"
+        google_news:
+          query: 'tuyển dụng "kỹ sư vi mạch"'
+          lang: vi
+      - name: "Công ty mục tiêu tuyển (VI)"
+        google_news:
+          query: '(Synopsys OR Marvell OR Renesas OR Bosch OR "FPT Semiconductor") "vi mạch" (tuyển OR "thực tập")'
+          lang: vi
+      - name: "Thực tập bán dẫn TP.HCM (VI)"
+        google_news:
+          query: '"thực tập" "bán dẫn" TP.HCM'
+          lang: vi
+    static_web: []
+
+  training:
+    name: "🎓 Khóa học / Workshop / Lab"
+    days: daily
+    require_topic: true
+    include_keywords: ["workshop", "seminar", "hội thảo", "khóa học", "khoá học", "đào tạo",
+                       "training", "course", "lớp", "lab", "phòng thí nghiệm", "tuyển sinh",
+                       "chiêu sinh", "bootcamp", "webinar", "talkshow"]
+    rss:
+      - name: "SHTP Training vi mạch (VI)"
+        google_news:
+          query: '("SHTP Training" OR "Khu Công nghệ cao") ("vi mạch" OR "bán dẫn") ("khóa học" OR "đào tạo" OR "chiêu sinh")'
+          lang: vi
+      - name: "ĐHQG-HCM vi mạch workshop (VI)"
+        google_news:
+          query: '("ĐHQG-HCM" OR VNUHCM OR "Bách khoa") ("vi mạch" OR "bán dẫn") (workshop OR "hội thảo" OR seminar OR "khóa học")'
+          lang: vi
+      - name: "NIC đào tạo bán dẫn (VI)"
+        google_news:
+          query: '("Trung tâm Đổi mới sáng tạo Quốc gia" OR NIC) ("vi mạch" OR "bán dẫn") ("đào tạo" OR "khóa học" OR workshop)'
+          lang: vi
+      - name: "Khóa đào tạo vi mạch TP.HCM (VI)"
+        google_news:
+          query: '"vi mạch" "khóa đào tạo" TP.HCM'
+          lang: vi
+      - name: "Semiconductor workshop Vietnam (EN)"
+        google_news:
+          query: '("semiconductor workshop" OR "IC design workshop" OR "chip design training") Vietnam'
+          lang: en
+      - name: "Lab bán dẫn tuyển sinh viên (VI)"
+        google_news:
+          query: '("phòng thí nghiệm" OR lab) ("vi mạch" OR "bán dẫn") ("tuyển sinh viên" OR "tuyển thành viên") TP.HCM'
+          lang: vi
+    static_web:
+      # Ví dụ: dán thêm trang thông báo của trung tâm / lab. Đặt enabled: true để dùng.
+      - name: "Ví dụ - Trang thông báo SHTP Training"
+        enabled: false
+        url: "https://shtp-training.edu.vn/"
+        item_selector: "article, .post, .news-item"
+        title_selector: "h2 a, h3 a, a"
+        link_selector: "a"
+        date_selector: "time, .date"
+
+  scholarship:
+    name: "🎖️ Học bổng & Cao học"
+    days: [wed, sun]              # Mặc định chỉ chạy thứ 4 và Chủ nhật
+    require_topic: false          # Học bổng thường ghi chung "kỹ thuật" -> để AI quyết
+    include_keywords: ["scholarship", "học bổng", "master", "thạc sĩ", "cao học", "tuyển sinh",
+                       "admission", "program", "fellowship", "MOE", "ICDF", "INTENSE"]
+    rss:
+      # --- Ưu tiên Đài Loan ---
+      - name: "Taiwan semiconductor scholarship (EN)"
+        google_news:
+          query: '("Taiwan scholarship" OR "MOE scholarship" OR "ICDF scholarship") (semiconductor OR "electrical engineering" OR "IC design")'
+          lang: en
+      - name: "INTENSE program Taiwan (EN)"
+        google_news:
+          query: '("INTENSE program" OR "semiconductor master" OR "IC design master") Taiwan (scholarship OR admission OR application)'
+          lang: en
+      - name: "Taiwan scholarship semiconductor (EN)"
+        google_news:
+          query: 'Taiwan scholarship semiconductor'
+          lang: en
+      - name: "Học bổng vi mạch (VI)"
+        google_news:
+          query: '"học bổng" "vi mạch"'
+          lang: vi
+      - name: "Học bổng Đài Loan bán dẫn (VI)"
+        google_news:
+          query: '"học bổng" "Đài Loan" ("bán dẫn" OR "vi mạch" OR "thạc sĩ")'
+          lang: vi
+      # --- Dự phòng trong nước ---
+      - name: "Thạc sĩ vi mạch trong nước (VI)"
+        google_news:
+          query: '("tuyển sinh" OR "học bổng") ("thạc sĩ" OR "cao học") ("vi mạch" OR "bán dẫn" OR "điện tử") ("Bách khoa" OR HCMUT OR "ĐHQG-HCM" OR UET)'
+          lang: vi
+    static_web: []
