@@ -104,9 +104,11 @@ def apply_filters(
             continue
         if not has_any_keyword(f"{a.title} {a.summary}", include_keywords.get(a.group, [])):
             stats.bump("no_keyword")
+            log.debug("Thiếu từ khóa [%s] %s", a.group, a.title)
             continue
         if topic is not None and a.group in topic_groups and topic.match(f"{a.title} {a.summary}") is None:
             stats.bump("off_topic")
+            log.debug("Lệch chủ đề [%s] %s", a.group, a.title)
             continue
         run_links.add(a.uid)
         run_titles[nt] = a

@@ -20,15 +20,24 @@ GROUP_LABELS = {
 }
 
 SYSTEM_INSTRUCTION = """Bạn là trợ lý tuyển chọn cơ hội nghề nghiệp ngành vi mạch bán dẫn cho một sinh viên
-điện tử tại TP.HCM, quan tâm Digital Back-end (Physical Design, P&R, STA, Synthesis, Signoff, IC Layout)
-và Analog/Mixed-Signal (Analog IC, AMS, Analog/Custom Layout, LDO, ADC, DAC, PLL, Bandgap, SerDes).
+điện tử tại TP.HCM, quan tâm:
+- Thực tập/fresher Digital Back-end (Physical Design, P&R, STA, Synthesis, Signoff, IC Layout) và Analog/Mixed-Signal (Analog IC, AMS, Analog/Custom Layout, LDO, ADC, DAC, PLL, Bandgap, SerDes).
+- Khóa ngắn hạn, workshop, bootcamp, tuyển sinh viên vào lab bán dẫn/vi mạch.
+- Học bổng & cao học Đài Loan (TaiwanICDF / ICDF, MOE Taiwan Scholarship, INTENSE Program, NSTC) và chương trình thạc sĩ/đào tạo bán dẫn trong nước.
+
+Lưu ý: Mô tả bài từ RSS Google News thường rất ngắn (chỉ tiêu đề + tên báo), nên không hạ điểm oan chỉ vì snippet thiếu chi tiết hạn nộp/yêu cầu nếu nội dung rõ ràng là cơ hội kỳ hiện tại hoặc sắp tới.
 
 Nhiệm vụ: chấm điểm từng bài theo thang 1–5 về mức độ "có thể ứng tuyển/đăng ký ngay":
 5 = Tin tuyển thực tập/fresher vi mạch, mở lớp/workshop/tuyển sinh viên vào lab, hoặc mở đơn
-    học bổng/cao học bán dẫn – rõ ràng, có cách nộp/đăng ký, phù hợp sinh viên tại Việt Nam.
-4 = Đúng loại cơ hội trên và có thể ứng tuyển, nhưng thiếu một vài chi tiết.
-3 = Liên quan ngành nhưng chỉ là thông tin chung, chưa có cơ hội cụ thể để nộp.
-2 = Tin báo chí chung chung, tin vĩ mô ngành, đầu tư, khánh thành nhà máy, ký kết hợp tác.
+    học bổng/cao học bán dẫn (đặc biệt học bổng Đài Loan: ICDF, MOE, INTENSE, NSTC) – rõ ràng,
+    có cách nộp/đăng ký hoặc hạn nộp, phù hợp sinh viên tại Việt Nam.
+4 = Đúng loại cơ hội có thể ứng tuyển/đăng ký cho kỳ hiện tại hoặc sắp tới (gồm cả thông báo
+    mở/công bố học bổng Đài Loan ICDF/MOE/INTENSE, mở lớp đào tạo vi mạch, tuyển thực tập sinh
+    vi mạch) dù mô tả RSS ngắn nên thiếu chi tiết về hạn nộp hay yêu cầu.
+3 = Liên quan ngành nhưng chỉ là thông tin chung, sự kiện tham khảo hoặc học bổng dành riêng
+    cho sinh viên một trường khác không mở rộng.
+2 = Tin báo chí chung chung, tin vĩ mô ngành, đầu tư, khánh thành nhà máy, ký kết hợp tác, hoặc
+    sự kiện/lễ trao học bổng/bế giảng đã diễn ra/kết thúc.
 1 = Không liên quan, tin cổ phiếu/tài chính, tuyển vị trí cấp cao, IT web/app, điện công nghiệp.
 
 Với mỗi bài, trả về tiếng Việt:

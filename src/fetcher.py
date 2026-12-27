@@ -60,8 +60,45 @@ class Fetcher:
         self.max_items = g.get("max_items_per_feed", 40)
         self.max_age_days = g.get("max_age_days", 10)
         self.feed_delay = float(g.get("sleep_between_feeds", 0.4))
+        self.rss_max_retries = int(g.get("rss_max_retries", 2))
+        self.rss_retry_base_delay = float(g.get("rss_retry_base_delay", 3.0))
         self.session = requests.Session()
         self.session.headers.update({"User-Agent": g.get("user_agent", "Mozilla/5.0")})
+
+    def _get(self, url: str, name: str) -> requests.Response:
+        for attempt in range(self.rss_max_retries + 1):
+            try:
+                resp = self.session.get(url, timeout=self.timeout)
+            except requests.RequestException as e:
+                is_non_retryable_http = (
+                    isinstance(e, requests.HTTPError)
+                    and e.response is not None
+                    and e.response.status_code != 429
+                    and e.response.status_code < 500
+                )
+                if is_non_retryable_http or attempt >= self.rss_max_retries:
+                    raise
+                delay = self.rss_retry_base_delay * (2 ** attempt)
+                log.warning("[%s] Lỗi kết nối (%s) – thử lại sau %.1fs (%d/%d)",
+                            name, str(e)[:120], delay, attempt + 1, self.rss_max_retries)
+                time.sleep(delay)
+                continue
+
+            if resp.status_code == 429 or resp.status_code >= 500:
+                if attempt < self.rss_max_retries:
+                    retry_after = resp.headers.get("Retry-After", "").strip()
+                    if retry_after.isdigit():
+                        delay = min(float(retry_after), 30.0)
+                    else:
+                        delay = self.rss_retry_base_delay * (2 ** attempt)
+                    log.warning("[%s] HTTP %d – thử lại sau %.1fs (%d/%d)",
+                                name, resp.status_code, delay, attempt + 1, self.rss_max_retries)
+                    time.sleep(delay)
+                    continue
+                resp.raise_for_status()
+            resp.raise_for_status()
+            return resp
+        raise RuntimeError(f"[{name}] Không thể tải URL sau {self.rss_max_retries + 1} lần thử")
 
     # ------------------------------------------------------------------ RSS
     def resolve_rss_url(self, src: dict) -> Optional[str]:
@@ -82,8 +119,7 @@ class Fetcher:
             log.warning("[%s] nguồn bị cấm (LinkedIn/Facebook) – bỏ qua", name)
             return []
         try:
-            resp = self.session.get(url, timeout=self.timeout)
-            resp.raise_for_status()
+            resp = self._get(url, name)
         except Exception as e:  # noqa: BLE001
             log.warning("[%s] lỗi tải RSS: %s", name, e)
             return []
@@ -182,9 +218,24 @@ _DATE_PATTERNS: Iterable[tuple[str, str]] = (
     (r"(\d{1,2})\.(\d{1,2})\.(\d{4})", "dmy"),
 )
 
+_EN_MONTHS: dict[str, int] = {
+    "jan": 1, "january": 1,
+    "feb": 2, "february": 2,
+    "mar": 3, "march": 3,
+    "apr": 4, "april": 4,
+    "may": 5,
+    "jun": 6, "june": 6,
+    "jul": 7, "july": 7,
+    "aug": 8, "august": 8,
+    "sep": 9, "sept": 9, "september": 9,
+    "oct": 10, "october": 10,
+    "nov": 11, "november": 11,
+    "dec": 12, "december": 12,
+}
+
 
 def parse_loose_date(text: str) -> Optional[datetime]:
-    """Đọc ngày dạng 2026-12-01 hoặc 01/12/2026 (kiểu Việt Nam)."""
+    """Đọc ngày dạng 2026-12-01, 01/12/2026, 14 Sep 2026 hoặc September 14, 2026."""
     if not text:
         return None
     for pat, order in _DATE_PATTERNS:
@@ -198,4 +249,22 @@ def parse_loose_date(text: str) -> Optional[datetime]:
             return datetime(c, b, a, tzinfo=timezone.utc)
         except ValueError:
             continue
+    m = re.search(r"\b(\d{1,2})\s+([A-Za-z]+),?\s+(\d{4})\b", text)
+    if m:
+        day, mon_str, year = int(m.group(1)), m.group(2).lower(), int(m.group(3))
+        month = _EN_MONTHS.get(mon_str)
+        if month:
+            try:
+                return datetime(year, month, day, tzinfo=timezone.utc)
+            except ValueError:
+                pass
+    m = re.search(r"\b([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})\b", text)
+    if m:
+        mon_str, day, year = m.group(1).lower(), int(m.group(2)), int(m.group(3))
+        month = _EN_MONTHS.get(mon_str)
+        if month:
+            try:
+                return datetime(year, month, day, tzinfo=timezone.utc)
+            except ValueError:
+                pass
     return None
